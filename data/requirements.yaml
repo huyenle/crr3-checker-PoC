@@ -3,11 +3,9 @@
 # Text: CRR (Regulation (EU) No 575/2013), consolidated version of 26 June 2026.
 # https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02013R0575-20260626
 #
-# DRAFT. `verified: false` means nobody has checked the row against that text
-# yet; set it to true once you have. `basis` says what the draft relied on:
-#   text    - the article wording, read on an unofficial copy of the CRR
-#   formula - the CRR formula is an image that could not be read, so the numbers
-#             come from the standard Basel IRB formula: check these most closely
+# DRAFT by Claude, compared with that official text on 2026-12-23, formulas
+# included. `verified: false` means H has not checked the row yet; set it to true
+# once you have.
 #
 # Tests must take expected values from here, never from floors.yaml. Otherwise a
 # wrong floor would change the code and the test together, and still pass.
@@ -22,7 +20,6 @@ requirements:
     rule: The PD used for a corporate or SME corporate exposure is at least 0.05%.
     expected: {corporate: 0.0005, corporate_sme: 0.0005}
     example: {given: {exposure_class: corporate, pd: 0.0003}, result: {pd: 0.0005}}
-    basis: text
     verified: false
 
   - id: R02
@@ -31,7 +28,6 @@ requirements:
     rule: The PD used is at least 0.10% for QRRE revolvers and 0.05% for all other retail.
     expected: {qrre_revolver: 0.0010, qrre_transactor: 0.0005, retail_mortgage: 0.0005, other_retail: 0.0005}
     example: {given: {exposure_class: qrre, qrre_type: revolver, pd: 0.0007}, result: {pd: 0.0010}}
-    basis: text
     verified: false
 
   - id: R03
@@ -43,7 +39,6 @@ requirements:
       partly secured exposures use a weighted average (not modelled here).
     expected: {none: 0.25, financial: 0.0, residential_re: 0.10, commercial_re: 0.10, other_physical: 0.15}
     example: {given: {exposure_class: corporate, collateral_type: none, lgd: 0.20}, result: {lgd: 0.25}}
-    basis: text
     verified: false
 
   - id: R04
@@ -54,7 +49,6 @@ requirements:
       for unsecured QRRE and 30% for other unsecured retail.
     expected: {retail_mortgage: 0.05, qrre: 0.50, other_retail: 0.30}
     example: {given: {exposure_class: retail_mortgage, collateral_type: residential_re, lgd: 0.03}, result: {lgd: 0.05}}
-    basis: text
     verified: false
 
   - id: R05
@@ -65,7 +59,6 @@ requirements:
       R = 0.12 * w + 0.24 * (1 - w), with w = (1 - exp(-50 * PD)) / (1 - exp(-50)).
     expected: {at_high_pd: 0.12, at_low_pd: 0.24, decay: 50}
     example: {given: {pd: 0.01}, result: {correlation: 0.192784}}
-    basis: formula
     verified: false
 
   - id: R06
@@ -74,9 +67,9 @@ requirements:
     rule: >-
       For group turnover S below EUR 50 million, correlation is reduced by
       0.04 * (1 - (S - 5) / 45). Turnover below EUR 5 million counts as 5.
+      Using this is optional for the bank ("may use"); this code always uses it.
     expected: {max_reduction: 0.04, turnover_lower_eur_m: 5, turnover_upper_eur_m: 50}
     example: {given: {turnover_eur_m: 27.5}, result: {correlation_reduction: 0.02}}
-    basis: formula  # the EUR 5 million and 50 million limits are from the text
     verified: false
 
   - id: R07
@@ -88,7 +81,6 @@ requirements:
       w = (1 - exp(-35 * PD)) / (1 - exp(-35)).
     expected: {retail_mortgage: 0.15, qrre: 0.04, other_retail: {at_high_pd: 0.03, at_low_pd: 0.16, decay: 35}}
     example: {given: {exposure_class: other_retail, pd: 0.01}, result: {correlation: 0.121609}}
-    basis: formula  # the fixed 15% and 4% are from the text
     verified: false
 
   - id: R08
@@ -99,7 +91,6 @@ requirements:
       b = (0.11852 - 0.05478 * ln(PD))^2. Retail has no maturity adjustment.
     expected: {b_constant: 0.11852, b_slope: 0.05478, reference_maturity: 2.5, retail_factor: 1.0}
     example: {given: {pd: 0.01, maturity: 5}, result: {maturity_factor: 1.692825}}
-    basis: formula  # the formula for b is from the text
     verified: false
 
   - id: R09
@@ -111,7 +102,6 @@ requirements:
       and 162(3)); the portfolio has none of these.
     expected: {min_years: 1, max_years: 5}
     example: {given: {maturity: 7}, result: {maturity: 5}}
-    basis: text
     verified: false
 
   - id: R10
@@ -122,5 +112,4 @@ requirements:
       The old 1.06 scaling factor no longer applies.
     expected: {confidence: 0.999, multiplier: 12.5, scaling_factor: 1.0}
     example: {given: {exposure_class: retail_mortgage, pd: 0.01, lgd: 0.20}, result: {risk_weight: 0.250662}}
-    basis: formula  # removal of 1.06 is from a secondary source (Finalyse)
     verified: false
