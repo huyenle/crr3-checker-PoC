@@ -11,12 +11,16 @@ dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
     "pandas>=2.1",
+    "pyyaml>=6.0",
+    "langgraph>=1.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
-[tool.setuptools.packages.find]
-where = ["src"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["risk_weights", "rules", "vasicek"]
 
 [tool.pytest.ini_options]
 addopts = "-q"

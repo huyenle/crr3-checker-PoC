@@ -16,9 +16,8 @@ from typing import Optional
 
 import yaml
 
-# data/floors.yaml, resolved relative to the repo root (two levels up from here
-# is src/regagent; the repo root is three levels up).
-DEFAULT_FLOORS_PATH = Path(__file__).resolve().parents[2] / "data" / "floors.yaml"
+# data/floors.yaml, resolved relative to the repo root (the parent of src/).
+DEFAULT_FLOORS_PATH = Path(__file__).resolve().parents[1] / "data" / "floors.yaml"
 
 
 class Rules:

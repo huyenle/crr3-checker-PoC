@@ -2,20 +2,21 @@
 
 Public interface (per task spec):
     risk_weight(pd, lgd, exposure_class, maturity=None, turnover_eur=None) -> float
-    rwa(row) -> float          # RWA = risk weight * EAD
+    rwa(row) -> float               # RWA = risk weight * EAD, PD/LGD as given
+    apply_floors(row) -> dict       # copy of the row with PD/LGD floored
+    rwa_after_floors(row) -> float  # RWA with the PD and LGD floors applied
 
-No regulatory floor is applied here: callers pass the PD/LGD they want evaluated
-(raw for "before floors", floored for "after floors"). The only registry value
-this module reads is the SME turnover band used by the firm-size adjustment,
-which it takes from ``floors.yaml`` via :mod:`regagent.rules`.
+``risk_weight`` and ``rwa`` use the PD/LGD they are given; use
+``rwa_after_floors`` for the floored figure. Floors and the SME turnover band
+are read from ``floors.yaml`` via :mod:`rules`, never hard-coded here.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
-from . import vasicek
-from .rules import Rules
+import vasicek
+from rules import Rules, applicable_lgd_floor, applicable_pd_floor
 
 # Structural coefficient of the SME firm-size adjustment (CRR Art. 153(4)); the
 # turnover band it interpolates over is read from floors.yaml, not hard-coded.
@@ -121,3 +122,24 @@ def rwa(row: Mapping[str, Any], rules: Optional[Rules] = None) -> float:
         rules=rules,
     )
     return rw * float(row["ead"])
+
+
+def apply_floors(row: Mapping[str, Any], rules: Optional[Rules] = None) -> dict:
+    """Copy of ``row`` with PD and LGD (decimals) raised to their floors.
+
+    A value with no floor registered in ``floors.yaml`` is left unchanged.
+    """
+    rules = _get_rules(rules)
+    out = dict(row)
+    pd_floor = applicable_pd_floor(out, rules)
+    if pd_floor is not None:
+        out["pd"] = max(float(row["pd"]), pd_floor)
+    lgd_floor = applicable_lgd_floor(out, rules)
+    if lgd_floor is not None:
+        out["lgd"] = max(float(row["lgd"]), lgd_floor)
+    return out
+
+
+def rwa_after_floors(row: Mapping[str, Any], rules: Optional[Rules] = None) -> float:
+    """RWA (same currency as EAD) for a performing row, after PD/LGD floors."""
+    return rwa(apply_floors(row, rules), rules=rules)
