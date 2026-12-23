@@ -80,6 +80,14 @@ class Rules:
         entry = self._data["thresholds"][name]
         return self._use(entry, f"thresholds:{name}")
 
+    def maturity_limits(self) -> tuple[float, float]:
+        """Lowest and highest maturity (years) allowed for corporate exposures."""
+        limits = self._data["maturity_limits_years"]
+        return (
+            self._use(limits["min"], "maturity_limits_years:min"),
+            self._use(limits["max"], "maturity_limits_years:max"),
+        )
+
 
 # Convenience row-based wrappers -----------------------------------------------
 

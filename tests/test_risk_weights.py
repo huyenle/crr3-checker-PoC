@@ -109,6 +109,9 @@ def made_up_rules(tmp_path):
         "lgd_floors:\n"
         "  - {exposure_class: corporate, collateral_type: none, value: 0.4,"
         " ref: test, verified: true}\n"
+        "maturity_limits_years:\n"
+        "  min: {value: 2, ref: test, verified: true}\n"
+        "  max: {value: 3, ref: test, verified: true}\n"
     )
     return Rules(path=floors)
 
