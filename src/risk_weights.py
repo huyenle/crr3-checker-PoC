@@ -3,12 +3,12 @@
 Public interface (per task spec):
     risk_weight(pd, lgd, exposure_class, maturity=None, turnover_eur=None) -> float
     rwa(row) -> float               # RWA = risk weight * EAD, PD/LGD as given
-    apply_floors(row) -> dict       # copy of the row with PD/LGD floored
-    rwa_after_floors(row) -> float  # RWA with the PD and LGD floors applied
+    apply_floors(row) -> dict       # copy with PD/LGD floored, maturity limited
+    rwa_after_floors(row) -> float  # RWA with those floors and limits applied
 
-``risk_weight`` and ``rwa`` use the PD/LGD they are given; use
-``rwa_after_floors`` for the floored figure. Floors and the SME turnover band
-are read from ``floors.yaml`` via :mod:`rules`, never hard-coded here.
+``risk_weight`` and ``rwa`` use the PD, LGD and maturity they are given; use
+``rwa_after_floors`` for the regulatory figure. Floors, maturity limits and the
+SME turnover band are read from ``floors.yaml`` via :mod:`rules`, never hard-coded here.
 """
 
 from __future__ import annotations
@@ -127,6 +127,7 @@ def rwa(row: Mapping[str, Any], rules: Optional[Rules] = None) -> float:
 def apply_floors(row: Mapping[str, Any], rules: Optional[Rules] = None) -> dict:
     """Copy of ``row`` with PD and LGD (decimals) raised to their floors.
 
+    For corporate classes, maturity (years) is also kept within its limits.
     A value with no floor registered in ``floors.yaml`` is left unchanged.
     """
     rules = _get_rules(rules)
@@ -137,9 +138,13 @@ def apply_floors(row: Mapping[str, Any], rules: Optional[Rules] = None) -> dict:
     lgd_floor = applicable_lgd_floor(out, rules)
     if lgd_floor is not None:
         out["lgd"] = max(float(row["lgd"]), lgd_floor)
+    maturity = _opt_float(row.get("maturity_years"))
+    if row["exposure_class"] in _CORPORATE_CLASSES and maturity is not None:
+        shortest, longest = rules.maturity_limits()
+        out["maturity_years"] = min(max(maturity, shortest), longest)
     return out
 
 
 def rwa_after_floors(row: Mapping[str, Any], rules: Optional[Rules] = None) -> float:
-    """RWA (same currency as EAD) for a performing row, after PD/LGD floors."""
+    """RWA (same currency as EAD) for a performing row, after floors and limits."""
     return rwa(apply_floors(row, rules), rules=rules)

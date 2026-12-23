@@ -34,3 +34,7 @@ thresholds:
   large_corporate_revenue_eur: {value: 500_000_000, ref: "CRR3 — Arti. 142(1)", verified: true}
   sme_turnover_upper_eur:      {value: 50_000_000,  ref: "CRR Art. 153(4)", verified: true}
   sme_turnover_lower_eur:      {value: 5_000_000,   ref: "CRR Art. 153(4)", verified: true}
+
+maturity_limits_years:
+  min: {value: 1, ref: "CRR Art. 162(2)", verified: false}
+  max: {value: 5, ref: "CRR Art. 162(2)", verified: false}
