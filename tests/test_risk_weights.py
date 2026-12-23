@@ -1,4 +1,4 @@
-"""Step 0 tests: the risk-weight wrapper behaves correctly across exposure classes."""
+"""Basic checks on the RWA code. Requirement tests live in their own file."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import warnings
 
 import pytest
 
-from regagent import risk_weights, vasicek
-from regagent.rules import Rules
+import risk_weights
+import vasicek
+from rules import Rules
 
 
 def test_rwa_multiplies_ead_last():
@@ -96,3 +97,54 @@ def test_unverified_value_warns(tmp_path):
 def test_unknown_class_raises():
     with pytest.raises(ValueError):
         risk_weights.risk_weight(0.02, 0.45, "sovereign", maturity=2.5)
+
+
+@pytest.fixture
+def made_up_rules(tmp_path):
+    """Registry with made-up floors, so these tests state no regulatory value."""
+    floors = tmp_path / "floors.yaml"
+    floors.write_text(
+        "pd_floors:\n"
+        "  - {exposure_class: corporate, value: 0.01, ref: test, verified: true}\n"
+        "lgd_floors:\n"
+        "  - {exposure_class: corporate, collateral_type: none, value: 0.4,"
+        " ref: test, verified: true}\n"
+    )
+    return Rules(path=floors)
+
+
+def _corporate_row(**changes):
+    row = {
+        "exposure_id": "EXP0004",
+        "exposure_class": "corporate",
+        "collateral_type": "none",
+        "pd": 0.002,
+        "lgd": 0.1,
+        "maturity_years": 2.5,
+        "ead": 1_000.0,
+        "default_flag": 0,
+    }
+    return {**row, **changes}
+
+
+def test_apply_floors_raises_low_values_without_changing_input(made_up_rules):
+    row = _corporate_row()
+    floored = risk_weights.apply_floors(row, made_up_rules)
+    assert (floored["pd"], floored["lgd"]) == (0.01, 0.4)
+    assert (row["pd"], row["lgd"]) == (0.002, 0.1)
+
+
+def test_apply_floors_keeps_values_at_or_above_floor(made_up_rules):
+    row = _corporate_row(pd=0.01, lgd=0.6)
+    assert risk_weights.apply_floors(row, made_up_rules) == row
+
+
+def test_apply_floors_leaves_value_without_registered_floor(made_up_rules):
+    row = _corporate_row(collateral_type="financial")
+    assert risk_weights.apply_floors(row, made_up_rules)["lgd"] == 0.1
+
+
+def test_rwa_after_floors_uses_floored_inputs(made_up_rules):
+    expected = 1_000.0 * risk_weights.risk_weight(0.01, 0.4, "corporate", maturity=2.5)
+    actual = risk_weights.rwa_after_floors(_corporate_row(), made_up_rules)
+    assert actual == pytest.approx(expected)

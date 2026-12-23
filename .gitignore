@@ -16,6 +16,9 @@ REVIEW_NOTES.md
 # Generated retrieval artifacts (regenerable from the raw sources)
 data/processed/
 
+# Secrets (LLM API key)
+.env
+
 # Tooling
 .pytest_cache/
 .ruff_cache/
