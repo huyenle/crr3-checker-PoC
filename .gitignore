@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Local review notes (not for commit)
+REVIEW_NOTES.md
+
+# Generated retrieval artifacts (regenerable from the raw sources)
+data/processed/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+.vscode/settings.json
